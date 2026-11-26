@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { SkipForward } from '@lucide/vue'
-import { choiceLetters, getPracticeActionCost, practiceCreditCosts, practiceSet, type ActivePractice, type CreditAction, type PracticeAction, type PracticeRequest, type PracticeState } from '#shared/practice'
+import { choiceLetters, getPracticeActionCost, practiceSet, type ActivePractice, type CreditAction, type PracticeAction, type PracticeRequest, type PracticeState } from '#shared/practice'
 
 definePageMeta({ alias: '/latihan' })
 useHead({ title: practiceSet.title })
@@ -213,7 +213,7 @@ async function reloadPractice() {
               :disabled="!!pending"
               @click="advancePractice"
             >
-              {{ hasNextQuestion ? 'Lanjut' : 'Lihat hasil latihan' }}{{ nextCost ? ` · ${nextCost} kredit` : '' }}
+              {{ hasNextQuestion ? 'Lanjut' : 'Lihat hasil latihan' }}
             </button>
             <template v-else-if="awaitingRetry">
               <button class="button button--primary" type="button" :disabled="!!pending" @click="retry">Coba lagi</button>
@@ -225,7 +225,7 @@ async function reloadPractice() {
                 :disabled="!!pending"
                 @click="showCreditDialog('reveal')"
               >
-                Buka pembahasan · {{ practiceCreditCosts.reveal }} kredit
+                Buka pembahasan
               </button>
             </template>
             <template v-else>
@@ -240,7 +240,7 @@ async function reloadPractice() {
                 :disabled="!!pending"
                 @click="showCreditDialog('skip')"
               >
-                Lewati · {{ practiceCreditCosts.skip }} kredit <SkipForward :size="17" aria-hidden="true" />
+                Lewati <SkipForward :size="17" aria-hidden="true" />
               </button>
             </template>
           </div>

@@ -40,12 +40,13 @@ onUnmounted(() => {
           type="button"
           aria-haspopup="dialog"
           aria-controls="credit-dialog"
-          :aria-label="`Tambah kredit, saldo ${credits} kredit`"
+          aria-label="Tukar kode"
           :disabled="creditsBusy"
           @click="emit('openCredits')"
         >
-          {{ credits }} kredit <Plus :size="15" aria-hidden="true" />
+          <span class="wallet-label">Tukar kode</span> <Plus :size="15" aria-hidden="true" />
         </button>
+        <span v-if="credits !== undefined" class="credit-balance">{{ credits }} kredit</span>
         <AccountMenu v-if="account && account.name !== null" :name="account.name" :image="account.image" />
         <NuxtLink v-else class="button button--secondary login-link" :to="loginLocation">Login</NuxtLink>
       </div>
@@ -69,8 +70,13 @@ onUnmounted(() => {
 .wallet { min-height: 2.75rem; gap: 0.25rem; }
 .wallet svg { flex: none; }
 .wallet:disabled { opacity: 0.7; }
+.credit-balance { font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (hover: hover) {
   .wallet:hover:not(:disabled) { background: #ffca39; }
+}
+@media (max-width: 390px) {
+  .wallet { min-width: 2.75rem; justify-content: center; padding-inline: 0; }
+  .wallet-label { display: none; }
 }
 
 .session-notice {
