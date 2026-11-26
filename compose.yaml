@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:31415:3000"
+    volumes:
+      - data:/app/.data
+    environment:
+      NUXT_AUTH_BASE_URL: ${NUXT_AUTH_BASE_URL:-}
+      NUXT_AUTH_SECRET: ${NUXT_AUTH_SECRET:-}
+      NUXT_DISCORD_CLIENT_ID: ${NUXT_DISCORD_CLIENT_ID:-}
+      NUXT_DISCORD_CLIENT_SECRET: ${NUXT_DISCORD_CLIENT_SECRET:-}
+      NUXT_GOOGLE_CLIENT_ID: ${NUXT_GOOGLE_CLIENT_ID:-}
+      NUXT_GOOGLE_CLIENT_SECRET: ${NUXT_GOOGLE_CLIENT_SECRET:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/practice').then(response => { if (!response.ok) process.exit(1) })"]
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+
+volumes:
+  data:

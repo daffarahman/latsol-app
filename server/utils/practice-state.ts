@@ -1,31 +1,39 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { practiceSet, type PracticeState } from '../../shared/practice'
 import { answers, questions, sessions } from '../db/schema'
+import { practiceSessionWhere, type PracticeSession } from './practice-session'
 
-export async function getPracticeState(db: ReturnType<typeof practiceDb>, id?: string): Promise<PracticeState> {
-  if (!id) return { stage: 'ready' }
+export async function getPracticeState(db: ReturnType<typeof practiceDb>, practice?: PracticeSession): Promise<PracticeState> {
+  if (!practice) return { stage: 'ready' }
 
+  const questionPosition = sql<number>`coalesce(json_extract(${sessions.questionOrder}, '$[' || (${sessions.position} - 1) || ']'), ${sessions.position})`
   const [row] = await db.select().from(sessions)
-    .leftJoin(questions, eq(sessions.position, questions.position))
-    .leftJoin(answers, and(eq(answers.sessionId, sessions.id), eq(answers.position, sessions.position)))
-    .where(eq(sessions.id, id))
+    .leftJoin(questions, eq(questions.position, questionPosition))
+    .leftJoin(answers, and(eq(answers.sessionId, sessions.id), eq(answers.position, questionPosition)))
+    .where(practiceSessionWhere(practice))
   if (!row) return { stage: 'ready' }
 
   const { practice_sessions: session, practice_answers: answer, questions: question } = row
-  if (session.position > practiceSet.questionCount) {
+  const questionCount = session.questionOrder?.length ?? practiceSet.questionCount
+  const isGuest = !practice.userId
+  if (session.position > questionCount) {
     const results = await db.select({
       position: answers.position,
       topic: questions.topic,
       result: answers.result,
       wrongCount: answers.wrongCount,
     }).from(answers).innerJoin(questions, eq(answers.position, questions.position))
-      .where(eq(answers.sessionId, id))
-      .orderBy(answers.position)
+      .where(eq(answers.sessionId, practice.id))
+
+    const practicePositions = new Map(session.questionOrder?.map((position, index) => [position, index + 1]))
 
     return {
       stage: 'complete',
       credits: session.credits,
-      results: results.flatMap(({ result, ...row }) => result === 'wrong' ? [] : [{ ...row, result }]),
+      isGuest,
+      results: results.flatMap(({ result, ...row }) => result === 'wrong' ? [] : [{
+        ...row, result, position: practicePositions.get(row.position) ?? row.position,
+      }]).sort((a, b) => a.position - b.position),
     }
   }
 
@@ -37,7 +45,10 @@ export async function getPracticeState(db: ReturnType<typeof practiceDb>, id?: s
   return {
     stage: 'active',
     credits: session.credits,
-    question: { position: question.position, topic: question.topic, prompt: question.prompt, choices: question.choices },
+    isGuest,
+    runId: session.runId,
+    questionCount,
+    question: { position: session.position, topic: question.topic, prompt: question.prompt, choices: question.choices },
     result: answer?.result ?? null,
     selectedChoice: answer?.selectedChoice ?? null,
     hint: answer?.result === 'wrong' ? question.hint : null,

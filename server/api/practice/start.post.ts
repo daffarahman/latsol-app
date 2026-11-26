@@ -1,4 +1,4 @@
 export default defineEventHandler(async (event) => {
-  const id = await startPracticeSession(event)
-  return getPracticeState(practiceDb(event), id)
+  const practice = await startPracticeSession(event)
+  return getPracticeState(practiceDb(event), practice)
 })

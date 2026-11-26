@@ -33,7 +33,6 @@ const tally = computed(() => {
           <dd>{{ tally[key] }}</dd>
         </div>
       </dl>
-      <NuxtLink class="button button--secondary" to="/">Ke halaman set</NuxtLink>
     </div>
     <div class="result-sheet">
       <h2>Hasil per soal</h2>

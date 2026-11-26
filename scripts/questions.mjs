@@ -1,6 +1,7 @@
 export const questionBank = [
   {
     topic: 'Sistem persamaan',
+    guestEligible: true,
     prompt: 'Di koperasi sekolah, 2 buku tulis dan 3 pensil berharga Rp21.000. Tiga buku tulis dan 2 pensil berharga Rp24.000. Berapa harga 4 buku tulis dan 1 pensil?',
     choices: ['Rp25.000', 'Rp27.000', 'Rp28.000', 'Rp29.000', 'Rp30.000'],
     correctChoice: 1,
@@ -13,6 +14,7 @@ export const questionBank = [
   },
   {
     topic: 'Perbandingan',
+    guestEligible: true,
     prompt: 'Di sebuah kotak, perbandingan jumlah kelereng biru dan kuning adalah 4 : 7. Setelah ditambah 6 kelereng kuning, perbandingannya menjadi 2 : 5. Berapa jumlah kelereng sebelum penambahan?',
     choices: ['18', '20', '24', '26', '22'],
     correctChoice: 4,
@@ -25,6 +27,7 @@ export const questionBank = [
   },
   {
     topic: 'Persentase',
+    guestEligible: true,
     prompt: 'Harga sebuah tas dipotong 20%. Saat membayar, pembeli mendapat potongan tambahan 10% dari harga yang sudah didiskon. Jika harga akhirnya Rp216.000, berapa harga awal tas?',
     choices: ['Rp270.000', 'Rp280.000', 'Rp300.000', 'Rp308.000', 'Rp320.000'],
     correctChoice: 2,
@@ -49,6 +52,7 @@ export const questionBank = [
   },
   {
     topic: 'Rata-rata',
+    guestEligible: true,
     prompt: 'Rata-rata waktu pengerjaan enam soal adalah 24 detik. Empat soal pertama rata-rata dikerjakan dalam 20 detik. Jika waktu pengerjaan dua soal terakhir berbeda 8 detik, berapa waktu yang lebih lama di antara keduanya?',
     choices: ['28 detik', '30 detik', '32 detik', '36 detik', '40 detik'],
     correctChoice: 3,
@@ -61,6 +65,7 @@ export const questionBank = [
   },
   {
     topic: 'Peluang',
+    guestEligible: true,
     prompt: 'Sebuah kantong berisi 5 kelereng merah, 3 putih, dan 2 hitam. Dua kelereng diambil secara acak satu per satu tanpa dikembalikan. Berapa peluang keduanya merah?',
     choices: ['$\\frac{1}{5}$', '$\\frac{2}{9}$', '$\\frac{1}{4}$', '$\\frac{5}{18}$', '$\\frac{4}{9}$'],
     correctChoice: 1,
@@ -73,6 +78,7 @@ export const questionBank = [
   },
   {
     topic: 'Persegi panjang',
+    guestEligible: true,
     prompt: 'Sebuah kebun persegi panjang memiliki luas 108 m². Panjangnya 3 meter lebih besar dari lebarnya. Berapa keliling kebun?',
     choices: ['36 m', '39 m', '44 m', '48 m', '42 m'],
     correctChoice: 4,
@@ -97,6 +103,7 @@ export const questionBank = [
   },
   {
     topic: 'Laju pengisian',
+    guestEligible: true,
     prompt: 'Pompa A mengisi tangki kosong dalam 6 jam, sementara pompa B membutuhkan 4 jam. Keduanya dinyalakan bersama selama 1 jam, lalu pompa A dimatikan. Berapa lama tangki terisi penuh sejak kedua pompa mulai bekerja?',
     choices: ['3 jam 20 menit', '2 jam 20 menit', '3 jam', '3 jam 40 menit', '4 jam'],
     correctChoice: 0,
@@ -145,6 +152,7 @@ export const questionBank = [
   },
   {
     topic: 'Sisa pembagian',
+    guestEligible: true,
     prompt: 'Suatu bilangan dua digit menyisakan 2 saat dibagi 5 dan menyisakan 4 saat dibagi 7. Berapa bilangan terkecil yang memenuhi kedua syarat?',
     choices: ['32', '22', '27', '37', '42'],
     correctChoice: 0,

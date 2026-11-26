@@ -1,1 +1,1 @@
-export default defineEventHandler(event => getPracticeState(practiceDb(event), getPracticeSession(event)))
+export default defineEventHandler(async event => getPracticeState(practiceDb(event), await getPracticeSession(event)))

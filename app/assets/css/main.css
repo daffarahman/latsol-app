@@ -60,6 +60,7 @@ button:disabled { cursor: default; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  column-gap: 0.625rem;
   min-height: 4.5rem;
 }
 
@@ -158,45 +159,14 @@ button:disabled { cursor: default; }
   line-height: 0.9;
 }
 
-.cover-page { padding-block: clamp(3rem, 12vh, 7rem) 4rem; }
-
-.set-cover {
-  display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(2.5rem, 7vw, 7rem);
-}
-
-.cover-intro .display-title { max-width: 7em; margin-block: 0.75rem 1.5rem; }
-
-.cover-category, .practice-heading p {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--muted-ink);
-}
-
-.cover-description {
-  max-width: 36ch;
-  margin: 0;
-  font-size: 1.0625rem;
-}
-
-.cover-action { margin-top: 2rem; min-width: 10.5rem; }
-
-.cover-guide { max-width: 24rem; padding-block-start: 2rem; }
-
-.cover-guide h2, .note-header h2, .result-sheet h2 {
+.note-header h2, .result-sheet h2 {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.25;
 }
 
-.cover-guide p { margin: 0.75rem 0 0; color: var(--muted-ink); }
-.credit-rules { margin: 1.25rem 0 0; }
-
-.credit-rules > div, .result-tally > div {
+.result-tally > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -204,12 +174,11 @@ button:disabled { cursor: default; }
   padding-block: 0.5rem;
 }
 
-.credit-rules dt, .credit-rules dd, .result-tally dt, .result-tally dd { margin: 0; }
-.credit-rules dt { font-size: 0.875rem; line-height: 1.375; }
-.credit-rules dd { font-size: 0.875rem; font-weight: 600; }
+.result-tally dt, .result-tally dd { margin: 0; }
 
 .practice-page { padding-block: clamp(2rem, 5vh, 3.5rem) 3rem; }
-.practice-heading { margin-bottom: 2rem; }
+.practice-page:not(.practice-page--summary) { max-width: 43rem; }
+.practice-heading { margin-bottom: 1.25rem; }
 
 .practice-heading h1, .error-sheet h1 {
   margin: 0.25rem 0 0;
@@ -221,20 +190,12 @@ button:disabled { cursor: default; }
   font-variant-numeric: tabular-nums;
 }
 
-.practice-grid {
+.practice-form {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  grid-template-areas:
-    "worksheet note"
-    "actions note";
-  align-items: start;
-  gap: 1.5rem clamp(2rem, 6vw, 6rem);
+  gap: 1.5rem;
 }
 
-.worksheet {
-  grid-area: worksheet;
-  min-width: 0;
-}
+.worksheet { min-width: 0; }
 
 .question {
   max-width: 60ch;
@@ -294,9 +255,10 @@ button:disabled { cursor: default; }
 .is-correct .answer-status { color: var(--blue); }
 
 .practice-note {
-  grid-area: note;
   min-width: 0;
-  padding-block-start: 0.25rem;
+  margin-block-start: 1.75rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid #deded8;
 }
 
 .note-header {
@@ -307,9 +269,7 @@ button:disabled { cursor: default; }
   gap: 0.5rem;
 }
 
-.note-tag { font-size: 0.875rem; font-weight: 600; }
 .practice-note p { margin: 0.75rem 0 0; color: var(--muted-ink); }
-.practice-note .note-small { font-size: 0.875rem; font-weight: 500; }
 
 .solution-steps {
   display: grid;
@@ -324,7 +284,6 @@ button:disabled { cursor: default; }
 .solution-steps li::marker { font-weight: 600; }
 .inline-math { display: inline-block; max-width: 100%; }
 .inline-math .katex { font-size: 1.04em; }
-.practice-actions { grid-area: actions; }
 .button-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .action-error { margin: 0.75rem 0 0; color: var(--red-ink); font-size: 0.875rem; }
 .practice-actions .action-error { margin: 0 0 0.75rem; }
@@ -360,20 +319,10 @@ button:disabled { cursor: default; }
 @media (max-width: 760px) {
   :root { --gutter: 1rem; }
   .header-inner { min-height: 3.5rem; }
-  .cover-page { padding-block: 2rem 2.5rem; }
-  .set-cover, .result-layout { grid-template-columns: minmax(0, 1fr); }
-  .cover-intro .display-title { font-size: clamp(3rem, 12.5vw, 5rem); }
-  .cover-guide { padding: 0; }
-  .cover-action { margin-top: 1.25rem; }
+  .result-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .practice-page { padding-block: 1.5rem 2rem; }
   .practice-heading { margin-bottom: 1rem; }
-  .practice-grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "worksheet" "note" "actions";
-    gap: 1.25rem;
-  }
-  .practice-note:not(.note-open) { display: none; }
-  .result-layout { gap: 1.5rem; }
+  .practice-form { gap: 1.25rem; }
 }
 
 @media (max-width: 390px) {

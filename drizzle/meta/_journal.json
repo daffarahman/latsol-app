@@ -8,6 +8,41 @@
       "when": 1795669049655,
       "tag": "0000_new_ender_wiggin",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795678078021,
+      "tag": "0001_add_better_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795678957771,
+      "tag": "0002_guest_question_pool",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795688897347,
+      "tag": "0003_single_active_session",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795690752336,
+      "tag": "0004_account_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795692989001,
+      "tag": "0005_credit_codes",
+      "breakpoints": true
     }
   ]
 }

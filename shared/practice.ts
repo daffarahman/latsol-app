@@ -2,22 +2,31 @@ export const practiceSet = {
   title: 'Pengetahuan Kuantitatif',
   questionCount: 15,
   startingCredits: 3,
-  creditCost: 1,
 } as const
+
+export const practiceCreditCosts = { next: 1, skip: 3, reveal: 1 } as const
 
 export const choiceLetters = ['A', 'B', 'C', 'D', 'E'] as const
 
 export type AnswerResult = 'wrong' | 'correct' | 'revealed' | 'skipped'
 
-export type PracticeAction = { kind: 'answer', choice: number } | {
-  kind: 'skip' | 'reveal' | 'next'
+export type CreditAction = keyof typeof practiceCreditCosts
+
+export type PracticeAction = { kind: 'answer', choice: number } | { kind: CreditAction }
+
+export function getPracticeActionCost(kind: PracticeAction['kind'], result: AnswerResult | null | undefined, hasNextQuestion: boolean) {
+  if (kind === 'answer' || (kind === 'next' && (result !== 'correct' || !hasNextQuestion))) return 0
+  return practiceCreditCosts[kind]
 }
 
-export type PracticeRequest = PracticeAction & { position: number, requestId: string }
+export type PracticeRequest = PracticeAction & { position: number, requestId: string, isGuest?: boolean, runId?: string | null }
 
 export type ActivePractice = {
   stage: 'active'
   credits: number
+  isGuest: boolean
+  runId: string | null
+  questionCount: number
   question: {
     position: number
     topic: string
@@ -33,6 +42,7 @@ export type ActivePractice = {
 export type PracticeState = { stage: 'ready' } | ActivePractice | {
   stage: 'complete'
   credits: number
+  isGuest: boolean
   results: {
     position: number
     topic: string

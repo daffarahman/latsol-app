@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
-import { check, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { check, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import type { AnswerResult, PracticeAction } from '../../shared/practice.ts'
+import { user } from './auth-schema.ts'
 
 export const questions = sqliteTable('questions', {
   position: integer('position').primaryKey(),
@@ -10,12 +11,16 @@ export const questions = sqliteTable('questions', {
   correctChoice: integer('correct_choice').notNull(),
   hint: text('hint').notNull(),
   steps: text('steps', { mode: 'json' }).$type<string[]>().notNull(),
+  guestEligible: integer('guest_eligible', { mode: 'boolean' }).notNull().default(false),
 })
 
 export const sessions = sqliteTable('practice_sessions', {
   id: text('id').primaryKey(),
+  userId: text('user_id').unique().references(() => user.id),
   position: integer('position').notNull().default(1),
   credits: integer('credits').notNull(),
+  questionOrder: text('question_order', { mode: 'json' }).$type<number[]>(),
+  runId: text('run_id'),
 }, table => [check('nonnegative_credits', sql`${table.credits} >= 0`)])
 
 export const answers = sqliteTable('practice_answers', {
@@ -33,3 +38,14 @@ export const actions = sqliteTable('practice_actions', {
   kind: text('kind').$type<PracticeAction['kind']>().notNull(),
   creditDelta: integer('credit_delta').notNull(),
 }, table => [primaryKey({ columns: [table.sessionId, table.requestId] })])
+
+export const creditCodes = sqliteTable('credit_codes', {
+  code: text('code').primaryKey(),
+  credits: integer('credits').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  createdBy: text('created_by').notNull().references(() => user.id),
+  redeemedBy: text('redeemed_by').references(() => user.id),
+}, table => [
+  check('positive_code_credits', sql`${table.credits} > 0`),
+  index('credit_codes_creator_idx').on(table.createdBy, table.createdAt),
+])
