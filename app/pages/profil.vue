@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleUserRound, Link2, Terminal } from '@lucide/vue'
+import { CircleUserRound, History, Link2, Terminal } from '@lucide/vue'
 import type { DeveloperPractice } from '#shared/account'
 
 useHead({ title: 'Pengaturan' })
@@ -24,6 +24,7 @@ watch(() => account.value?.name, (name) => {
 const sections = [
   { id: 'profil', title: 'Profil', icon: CircleUserRound },
   { id: 'login', title: 'Metode login', icon: Link2 },
+  { id: 'riwayat', title: 'Riwayat', icon: History },
   { id: 'developer', title: 'Developer', icon: Terminal },
 ] as const
 const isDeveloper = computed(() => settings.value?.role === 'developer')
@@ -78,7 +79,10 @@ function updatePractice(practice: DeveloperPractice) {
           v-for="section in visibleSections"
           :key="section.id"
           class="settings-nav-link"
-          :to="{ path: '/profil', query: section.id === 'profil' ? {} : { bagian: section.id } }"
+          :to="{
+            path: '/profil',
+            query: section.id === 'profil' ? {} : { bagian: section.id, halaman: section.id === 'riwayat' ? '1' : undefined },
+          }"
           :aria-current="activeSection === section.id ? 'page' : undefined"
         >
           <component :is="section.icon" :size="17" aria-hidden="true" />
@@ -92,6 +96,7 @@ function updatePractice(practice: DeveloperPractice) {
           :providers="settings.providers"
           @unauthorized="returnToLogin"
         />
+        <QuestionHistory v-else-if="activeSection === 'riwayat'" @unauthorized="returnToLogin" />
         <DeveloperSettings
           v-else-if="activeSection === 'developer' && settings.practice"
           :practice="settings.practice"
@@ -125,7 +130,7 @@ function updatePractice(practice: DeveloperPractice) {
               >
             </div>
 
-            <button class="button settings-button settings-button--primary" type="submit" :disabled="saving || !canSave">
+            <button class="button button--dark settings-button" type="submit" :disabled="saving || !canSave">
               {{ saving ? 'Menyimpan…' : 'Simpan perubahan' }}
             </button>
             <p v-if="saveError" class="action-error" role="alert">{{ saveError }}</p>
@@ -162,7 +167,7 @@ function updatePractice(practice: DeveloperPractice) {
 .settings-feedback:empty { margin: 0; }
 
 .settings-layout { display: grid; gap: 0.875rem; align-items: start; }
-.settings-nav { display: flex; gap: 0.125rem; border-block-end: 1px solid var(--settings-line); }
+.settings-nav { display: flex; flex-wrap: wrap; gap: 0.125rem; border-block-end: 1px solid var(--settings-line); }
 .settings-nav-link {
   display: inline-flex;
   align-items: center;
@@ -191,16 +196,10 @@ function updatePractice(practice: DeveloperPractice) {
 }
 
 .settings-sheet > p { margin: 0 0 0.75rem; }
-.settings-page :is(a, button, input):focus-visible { outline: 2px solid var(--blue-deep); outline-offset: 2px; }
+.settings-page :is(a:not(.button), input):focus-visible { outline: 2px solid var(--blue-deep); outline-offset: 2px; }
 
 .settings-input { min-height: 2.75rem; min-width: 0; padding-inline: 0.625rem; border: 1px solid var(--settings-control); border-radius: 0.5rem; color: var(--ink); font-size: 1rem; }
-.settings-page .settings-button { min-height: 2.75rem; padding-inline: 0.75rem; border: 1px solid var(--settings-control); border-radius: 0.5rem; background: var(--sheet); color: var(--ink); font-size: 0.8125rem; }
-.settings-page .settings-button:hover:not(:disabled) { background: var(--paper); }
-.settings-page .settings-button--primary { border-color: var(--ink); background: var(--ink); color: var(--sheet); }
-.settings-page .settings-button--primary:hover:not(:disabled) { background: #30302e; }
-.settings-page .settings-button--danger { color: var(--red-ink); }
-.settings-page .settings-button--danger:hover:not(:disabled) { background: var(--red-paper); }
-.settings-page .settings-button:disabled { border-color: var(--settings-line); background: var(--paper); color: var(--muted-ink); }
+.settings-page .settings-button { min-height: 2.75rem; padding-inline: 0.75rem; font-size: 0.8125rem; }
 
 .profile-identity {
   --avatar-size: 2.75rem;
@@ -228,7 +227,7 @@ function updatePractice(practice: DeveloperPractice) {
   .settings-nav-link[aria-current='page'] { background: #eaeae5; }
 }
 
-@media (max-width: 22rem) {
+@media (max-width: 28rem) {
   .settings-nav-link svg { display: none; }
 }
 </style>

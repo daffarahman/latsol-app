@@ -26,7 +26,7 @@ async function generate() {
       method: 'POST', body: { credits: amount.value }, timeout: 10_000,
     })
     codes.value = [created, ...(codes.value ?? [])].slice(0, creditCodeListLimit)
-    message.value = `Kode baru untuk ${created.credits} kredit siap dibagikan.`
+    message.value = `Kode baru untuk ${created.credits} koin siap dibagikan.`
   } catch (failure) {
     if ((failure as { statusCode?: number }).statusCode === 401) emit('unauthorized')
     else {
@@ -56,7 +56,7 @@ async function copy(code: string) {
     <p class="settings-muted">Buat kode unik sekali pakai untuk dibagikan.</p>
     <form class="code-settings-form" @submit.prevent="generate">
       <div>
-        <label for="code-credit-amount">Kredit per kode</label>
+        <label for="code-credit-amount">Koin per kode</label>
         <input
           id="code-credit-amount"
           v-model.number="amount"
@@ -70,7 +70,7 @@ async function copy(code: string) {
           :disabled="generating"
         >
       </div>
-      <button class="button settings-button settings-button--primary" type="submit" :disabled="generating || !validAmount || status === 'pending'">
+      <button class="button button--dark settings-button" type="submit" :disabled="generating || !validAmount || status === 'pending'">
         {{ generating ? 'Membuat…' : 'Buat kode' }}
       </button>
     </form>
@@ -79,14 +79,14 @@ async function copy(code: string) {
 
     <div class="code-list-heading">
       <h4>Kode terbaru</h4>
-      <button class="code-list-refresh" type="button" :disabled="generating || status === 'pending'" @click="refresh()">Muat ulang daftar</button>
+      <button class="button settings-button" type="button" :disabled="generating || status === 'pending'" @click="refresh()">Muat ulang daftar</button>
     </div>
     <p v-if="loadError" class="action-error" role="alert">Daftar kode belum bisa dimuat.</p>
     <ul v-else-if="codes?.length" class="code-list">
       <li v-for="item in codes" :key="item.code" class="code-list-row">
         <div>
           <code>{{ item.code }}</code>
-          <p class="settings-muted">{{ item.credits }} kredit · {{ item.redeemed ? 'Sudah ditukar' : 'Siap dibagikan' }}</p>
+          <p class="settings-muted">{{ item.credits }} koin · {{ item.redeemed ? 'Sudah ditukar' : 'Siap dibagikan' }}</p>
         </div>
         <button
           v-if="!item.redeemed"
@@ -112,10 +112,7 @@ async function copy(code: string) {
 .code-settings-form > div { display: grid; gap: 0.25rem; justify-items: start; }
 .code-settings-form label { font-size: 0.8125rem; font-weight: 600; }
 .code-settings-form input { width: 6.25rem; font-variant-numeric: tabular-nums; }
-.code-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.75rem; }
-.code-list-refresh { min-height: 2.75rem; padding-inline: 0.375rem; border-radius: 0.5rem; color: var(--blue-deep); font-size: 0.8125rem; }
-.code-list-refresh:hover:not(:disabled) { background: var(--paper); }
-.code-list-refresh:disabled { color: var(--muted-ink); }
+.code-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-block: 0.75rem 0.375rem; }
 .code-list { margin: 0; padding: 0; list-style: none; }
 .code-list-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding-block: 0.625rem; border-block-start: 1px solid var(--settings-line); }
 .code-list-row code { font-size: 0.875rem; font-weight: 600; user-select: all; }

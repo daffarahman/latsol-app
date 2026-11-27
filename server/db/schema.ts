@@ -31,6 +31,13 @@ export const answers = sqliteTable('practice_answers', {
   selectedChoice: integer('selected_choice'),
 }, table => [primaryKey({ columns: [table.sessionId, table.position] })])
 
+export const correctAnswerHistory = sqliteTable('correct_answer_history', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  sessionId: text('session_id').notNull().references(() => sessions.id, { onDelete: 'cascade' }),
+  questionPosition: integer('question_position').notNull().references(() => questions.position),
+  answeredAt: integer('answered_at', { mode: 'timestamp_ms' }),
+}, table => [index('correct_answer_history_session_idx').on(table.sessionId, table.id)])
+
 export const actions = sqliteTable('practice_actions', {
   sessionId: text('session_id').notNull().references(() => sessions.id),
   requestId: text('request_id').notNull(),

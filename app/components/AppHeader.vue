@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { Coins } from '@lucide/vue'
+import brandLogo from '~/assets/images/latsol.svg?url'
 
 defineProps<{ credits?: number, creditsBusy?: boolean }>()
 const emit = defineEmits<{ openCredits: [] }>()
@@ -31,24 +32,26 @@ onUnmounted(() => {
   <header class="app-header">
     <div class="shell header-inner">
       <a class="skip-link" href="#isi">Langsung ke isi</a>
-      <NuxtLink class="wordmark" to="/" aria-label="Latsol, halaman latihan">Latsol</NuxtLink>
+      <NuxtLink class="brand-link" to="/" aria-label="Latsol, halaman latihan">
+        <img :src="brandLogo" alt="" width="56" height="56">
+      </NuxtLink>
       <div v-if="route.path !== '/login'" class="header-actions">
         <button
           v-if="credits !== undefined"
           ref="wallet"
-          class="credit-tag wallet"
+          class="button button--coin wallet"
           type="button"
           aria-haspopup="dialog"
           aria-controls="credit-dialog"
-          aria-label="Tukar kode"
+          :aria-label="`Saldo ${credits} koin, tukar kode`"
           :disabled="creditsBusy"
           @click="emit('openCredits')"
         >
-          <span class="wallet-label">Tukar kode</span> <Plus :size="15" aria-hidden="true" />
+          <Coins :size="16" aria-hidden="true" />
+          <span>{{ credits }} koin</span>
         </button>
-        <span v-if="credits !== undefined" class="credit-balance">{{ credits }} kredit</span>
         <AccountMenu v-if="account && account.name !== null" :name="account.name" :image="account.image" />
-        <NuxtLink v-else class="button button--secondary login-link" :to="loginLocation">Login</NuxtLink>
+        <NuxtLink v-else class="button login-link" :to="loginLocation">Login</NuxtLink>
       </div>
     </div>
     <p v-if="account?.sessionReplaced" class="shell session-notice" role="status" lang="id">
@@ -58,6 +61,9 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.brand-link { flex: none; border-radius: 0.5rem; }
+.brand-link img { display: block; width: clamp(3rem, 6vw, 3.5rem); height: auto; }
+
 .header-actions {
   display: flex;
   align-items: center;
@@ -67,17 +73,15 @@ onUnmounted(() => {
 }
 
 .login-link { min-height: 2.75rem; }
-.wallet { min-height: 2.75rem; gap: 0.25rem; }
+.wallet {
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .wallet svg { flex: none; }
-.wallet:disabled { opacity: 0.7; }
-.credit-balance { font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-@media (hover: hover) {
-  .wallet:hover:not(:disabled) { background: #ffca39; }
-}
-@media (max-width: 390px) {
-  .wallet { min-width: 2.75rem; justify-content: center; padding-inline: 0; }
-  .wallet-label { display: none; }
-}
 
 .session-notice {
   margin-block: 0 0.5rem;

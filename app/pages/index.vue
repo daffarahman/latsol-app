@@ -11,6 +11,8 @@ const route = useRoute()
 
 const starting = ref(false)
 const startError = ref(false)
+const restarting = ref(false)
+const restartError = ref(false)
 const pending = ref<{ kind: PracticeAction['kind'], spending: boolean }>()
 const message = ref('')
 const retrying = ref(false)
@@ -30,8 +32,9 @@ const hasNextQuestion = computed(() => !!active.value && active.value.question.p
 const nextCost = computed(() => getPracticeActionCost('next', active.value?.result, hasNextQuestion.value))
 const isGuest = computed(() => !state.value || state.value.stage === 'ready' || state.value.isGuest)
 const spendTargetChanged = computed(() => !!creditIntent.value && creditIntent.value.practice !== active.value)
-const awaitingRetry = computed(() => active.value?.result === 'wrong' && !retrying.value)
-const isAnswering = computed(() => active.value !== null && !active.value.solution && !awaitingRetry.value)
+const attemptsExhausted = computed(() => active.value?.attemptsRemaining === 0)
+const awaitingRetry = computed(() => active.value?.result === 'wrong' && !retrying.value && !attemptsExhausted.value)
+const isAnswering = computed(() => active.value !== null && !active.value.solution && !attemptsExhausted.value && !awaitingRetry.value)
 const selected = ref<number | null>(active.value?.selectedChoice ?? null)
 
 watch(active, current => {
@@ -69,7 +72,7 @@ function advancePractice() {
 
 onMounted(async () => {
   await startPractice()
-  if (!isGuest.value && route.query.kredit === '1') await showCreditDialog()
+  if (!isGuest.value && (route.query.koin === '1' || route.query.kredit === '1')) await showCreditDialog()
 })
 
 async function startPractice() {
@@ -86,6 +89,27 @@ async function startPractice() {
     startError.value = true
   } finally {
     starting.value = false
+  }
+}
+
+async function restartPractice() {
+  const completed = state.value
+  if (completed?.stage !== 'complete' || restarting.value) return
+  restarting.value = true
+  restartError.value = false
+
+  try {
+    state.value = await $fetch<PracticeState>('/api/practice/restart', {
+      method: 'POST', body: { runId: completed.runId, isGuest: completed.isGuest }, timeout: 10_000,
+    })
+    failedRequest.value = undefined
+    message.value = ''
+    await nextTick()
+    sheetTitle.value?.focus()
+  } catch {
+    restartError.value = true
+  } finally {
+    restarting.value = false
   }
 }
 
@@ -148,7 +172,7 @@ async function submit(action: PracticeAction) {
       else if (state.value && !spending) message.value = 'Status latihan sudah diperbarui.'
     } else {
       failedRequest.value = request
-      if (spending) spendError.value = 'Pemakaian kredit belum terkonfirmasi. Coba lagi.'
+      if (spending) spendError.value = 'Pemakaian koin belum terkonfirmasi. Coba lagi.'
       else message.value = 'Perubahan belum terkonfirmasi. Coba lagi.'
     }
   } finally {
@@ -170,11 +194,14 @@ async function reloadPractice() {
 </script>
 
 <template>
-  <AppHeader ref="header" :credits="credits" :credits-busy="!!pending" @open-credits="showCreditDialog" />
+  <AppHeader ref="header" :credits="credits" :credits-busy="!!pending || restarting" @open-credits="showCreditDialog" />
   <main id="isi" class="shell practice-page" :class="{ 'practice-page--summary': state?.stage === 'complete' }" tabindex="-1">
     <template v-if="active">
       <div class="practice-heading">
         <h1 ref="sheetTitle" tabindex="-1">{{ active.question.topic }}</h1>
+        <p v-if="!active.solution" class="practice-attempts" role="status">
+          {{ attemptsExhausted ? 'Percobaan habis.' : `${active.attemptsRemaining} percobaan tersisa` }}
+        </p>
       </div>
 
       <form class="practice-form" @submit.prevent="checkAnswer">
@@ -215,10 +242,10 @@ async function reloadPractice() {
             >
               {{ hasNextQuestion ? 'Lanjut' : 'Lihat hasil latihan' }}
             </button>
-            <template v-else-if="awaitingRetry">
-              <button class="button button--primary" type="button" :disabled="!!pending" @click="retry">Coba lagi</button>
+            <template v-else>
               <button
-                class="button button--secondary"
+                v-if="attemptsExhausted"
+                class="button button--primary"
                 type="button"
                 aria-haspopup="dialog"
                 aria-controls="credit-dialog"
@@ -227,13 +254,14 @@ async function reloadPractice() {
               >
                 Buka pembahasan
               </button>
-            </template>
-            <template v-else>
-              <button class="button button--primary" type="submit" :disabled="!!pending || selected === null">
+              <button v-else-if="awaitingRetry" class="button button--primary" type="button" :disabled="!!pending" @click="retry">
+                Coba lagi
+              </button>
+              <button v-else class="button button--primary" type="submit" :disabled="!!pending || selected === null">
                 {{ pending?.kind === 'answer' ? 'Memeriksa…' : 'Periksa jawaban' }}
               </button>
               <button
-                class="button button--secondary practice-skip"
+                class="button button--caution practice-skip"
                 type="button"
                 aria-haspopup="dialog"
                 aria-controls="credit-dialog"
@@ -248,7 +276,13 @@ async function reloadPractice() {
       </form>
     </template>
 
-    <PracticeSummary v-else-if="state?.stage === 'complete'" :results="state.results" />
+    <PracticeSummary
+      v-else-if="state?.stage === 'complete'"
+      :results="state.results"
+      :restarting="restarting"
+      :restart-error="restartError"
+      @restart="restartPractice"
+    />
 
     <section v-else-if="loadError || startError" class="error-sheet">
       <h1>Latihan belum bisa dimuat</h1>
@@ -286,6 +320,7 @@ async function reloadPractice() {
 
 <style scoped>
 .practice-loading { color: var(--muted-ink); }
+.practice-attempts { margin: 0.375rem 0 0; color: var(--muted-ink); font-size: 0.875rem; }
 
 .practice-buttons {
   display: flex;
@@ -300,14 +335,6 @@ async function reloadPractice() {
 }
 
 .practice-skip svg { flex: none; }
-
-.practice-skip:not(:disabled) {
-  --button-depth: inset 0 1px 0 #fff, 0 var(--step) 0 #dfaba6, 0 4px 8px #a02c2912;
-  background: var(--red-paper);
-  color: var(--red-ink);
-}
-
-.practice-skip:hover:not(:disabled) { background: #f9e2df; }
 
 @media (max-width: 390px) {
   .practice-buttons .button { padding-inline: 0.625rem; font-size: 0.875rem; }

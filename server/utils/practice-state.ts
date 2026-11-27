@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm'
-import { practiceSet, type PracticeState } from '../../shared/practice'
+import { getPracticeAttemptsRemaining, practiceSet, type PracticeState } from '../../shared/practice'
 import { answers, questions, sessions } from '../db/schema'
 import { practiceSessionWhere, type PracticeSession } from './practice-session'
 
@@ -31,6 +31,7 @@ export async function getPracticeState(db: ReturnType<typeof practiceDb>, practi
       stage: 'complete',
       credits: session.credits,
       isGuest,
+      runId: session.runId,
       results: results.flatMap(({ result, ...row }) => result === 'wrong' ? [] : [{
         ...row, result, position: practicePositions.get(row.position) ?? row.position,
       }]).sort((a, b) => a.position - b.position),
@@ -47,6 +48,7 @@ export async function getPracticeState(db: ReturnType<typeof practiceDb>, practi
     credits: session.credits,
     isGuest,
     runId: session.runId,
+    attemptsRemaining: getPracticeAttemptsRemaining(answer?.wrongCount ?? 0, answer?.result),
     questionCount,
     question: { position: session.position, topic: question.topic, prompt: question.prompt, choices: question.choices },
     result: answer?.result ?? null,

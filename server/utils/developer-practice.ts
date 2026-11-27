@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto'
 import { eq, sql } from 'drizzle-orm'
 import { maxDeveloperCreditGrant, type DeveloperPractice } from '../../shared/account'
 import { practiceSet } from '../../shared/practice'
-import { actions, answers, sessions } from '../db/schema'
+import { answers, sessions } from '../db/schema'
+import { resetPracticeRun } from './practice-session'
 
 type Database = ReturnType<typeof practiceDb>
 type PracticeStore = Pick<Database, 'select' | '$count'>
@@ -27,12 +27,7 @@ export async function updateDeveloperPractice(db: Database, userId: string, body
       await addAccountCredits(tx, userId, amount)
     } else if (kind === 'reset') {
       const [current] = await tx.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, userId))
-      if (current) {
-        await tx.delete(answers).where(eq(answers.sessionId, current.id))
-        await tx.delete(actions).where(eq(actions.sessionId, current.id))
-        // A new run ID invalidates requests from tabs still showing the previous run.
-        await tx.update(sessions).set({ runId: randomUUID(), position: 1, questionOrder: null }).where(eq(sessions.id, current.id))
-      }
+      if (current) await resetPracticeRun(tx, { ...current, userId })
     } else {
       throw createError({ statusCode: 400, statusMessage: 'Invalid developer action' })
     }

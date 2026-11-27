@@ -68,7 +68,7 @@ async function signOut() {
     <button
       ref="trigger"
       type="button"
-      class="button button--secondary account-trigger"
+      class="button account-trigger"
       aria-label="Menu akun"
       :aria-expanded="open"
       :aria-controls="menuId"
@@ -87,11 +87,11 @@ async function signOut() {
         :inert="!open"
       >
         <p class="account-name"><span>{{ name }}</span></p>
-        <NuxtLink class="button button--secondary account-option" to="/profil" @click="open = false">
+        <NuxtLink class="button account-option" to="/profil" @click="open = false">
           <Settings :size="18" aria-hidden="true" />
           Pengaturan
         </NuxtLink>
-        <button class="button account-option account-logout" type="button" :disabled="signingOut" @click="signOut">
+        <button class="button button--danger account-option" type="button" :disabled="signingOut" @click="signOut">
           <LogOut :size="18" aria-hidden="true" />
           {{ signingOut ? 'Sedang keluar…' : 'Keluar' }}
         </button>
@@ -109,19 +109,6 @@ async function signOut() {
   width: 2.75rem;
   min-height: 2.75rem;
   padding: 0;
-  border-radius: 50%;
-}
-
-.account-trigger[aria-expanded='true'] {
-  --step: 1px;
-  background: var(--sheet);
-  transform: translateY(1px);
-}
-
-.account-trigger:focus-visible,
-.account-option:focus-visible {
-  outline: 2px solid var(--blue-deep);
-  outline-offset: 2px;
 }
 
 .account-dropdown {
@@ -135,7 +122,7 @@ async function signOut() {
   width: min(15rem, calc(100vw - 2 * var(--gutter)));
   padding: 0.625rem;
   border: 1px solid #deded8;
-  border-radius: var(--button-radius);
+  border-radius: 12px;
   background: linear-gradient(180deg, var(--sheet), var(--paper));
   box-shadow: inset 0 1px 0 var(--sheet), 0 3px 0 #deded8, 0 10px 20px #1717161a;
   transform-origin: calc(100% - 1.375rem) top;
@@ -163,22 +150,9 @@ async function signOut() {
   gap: 0.625rem;
   min-height: 2.75rem;
   padding-inline: 0.75rem;
-  border-radius: var(--row-radius);
 }
 
 .account-option svg { flex: none; }
-
-.account-logout:not(:disabled) {
-  --step: 2px;
-  --button-depth: inset 0 1px 0 #fff5, 0 var(--step) 0 #7c2522, 0 5px 10px #a02c2926;
-  background: linear-gradient(180deg, #c53b35, #b4322d 58%, var(--red-ink));
-  color: var(--sheet);
-  box-shadow: var(--button-depth);
-}
-
-.account-logout:hover:not(:disabled) {
-  background: linear-gradient(180deg, #b8342e, var(--red-ink));
-}
 
 .account-dropdown .action-error { margin: 0.375rem; }
 .account-dropdown-enter-active { transition: opacity var(--dropdown-in), transform var(--dropdown-in); }
@@ -195,6 +169,5 @@ async function signOut() {
 
 @media (prefers-reduced-motion: reduce) {
   .account-dropdown-enter-active, .account-dropdown-leave-active { transition: none; }
-  .account-trigger[aria-expanded='true'] { transform: none; }
 }
 </style>

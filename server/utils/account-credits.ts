@@ -3,12 +3,16 @@ import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { maxDeveloperCreditGrant } from '../../shared/account'
 import { creditCodeListLimit, defaultCodeCredits, normalizeCreditCode } from '../../shared/credits'
 import { practiceSet } from '../../shared/practice'
+import { createPracticeQuestionOrder } from '../db/practice-questions'
 import { creditCodes, sessions } from '../db/schema'
 
 type Database = ReturnType<typeof practiceDb>
 
-export async function addAccountCredits(db: Pick<Database, 'insert'>, userId: string, amount: number) {
-  const [wallet] = await db.insert(sessions).values({ id: randomUUID(), userId, credits: practiceSet.startingCredits + amount })
+export async function addAccountCredits(db: Pick<Database, 'insert' | 'select'>, userId: string, amount: number) {
+  const questionOrder = await createPracticeQuestionOrder(db, false)
+  const [wallet] = await db.insert(sessions).values({
+    id: randomUUID(), userId, credits: practiceSet.startingCredits + amount, questionOrder, runId: randomUUID(),
+  })
     .onConflictDoUpdate({ target: sessions.userId, set: { credits: sql`${sessions.credits} + ${amount}` } })
     .returning({ credits: sessions.credits })
   return wallet!.credits

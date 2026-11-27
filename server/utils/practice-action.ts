@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
-import { choiceLetters, getPracticeActionCost, practiceSet, type PracticeRequest } from '../../shared/practice'
-import { actions, answers, questions, sessions } from '../db/schema'
+import { choiceLetters, getPracticeActionCost, getPracticeAttemptsRemaining, isPracticeActionAllowed, practiceSet, type PracticeRequest } from '../../shared/practice'
+import { assignPracticeQuestion } from '../db/practice-questions'
+import { actions, answers, correctAnswerHistory, questions, sessions } from '../db/schema'
 import { practiceSessionWhere, type PracticeSession } from './practice-session'
 
 const uuidPattern = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i
@@ -9,7 +10,7 @@ export function parsePracticeRequest(body: unknown): PracticeRequest {
   if (typeof body !== 'object' || body === null) throw invalidRequest()
 
   const { kind, position, requestId, choice, isGuest, runId } = body as Record<string, unknown>
-  if (typeof position !== 'number' || !Number.isInteger(position) || position < 1 || position > practiceSet.questionCount ||
+  if (typeof position !== 'number' || !Number.isSafeInteger(position) || position < 1 ||
     typeof requestId !== 'string' || !uuidPattern.test(requestId) ||
     (isGuest !== undefined && typeof isGuest !== 'boolean') ||
     (runId != null && (typeof runId !== 'string' || !uuidPattern.test(runId)))) {
@@ -50,9 +51,10 @@ export async function applyPracticeAction(db: ReturnType<typeof practiceDb>, pra
 
     const [answer] = await tx.select().from(answers)
       .where(and(eq(answers.sessionId, id), eq(answers.position, questionPosition)))
-    const resolved = answer?.result === 'correct' || answer?.result === 'revealed'
-    const allowed = action.kind === 'next' ? resolved : !resolved && (action.kind !== 'reveal' || answer?.result === 'wrong')
-    if (!allowed) throw createError({ statusCode: 409, statusMessage: 'The question has already been updated' })
+    const attemptsRemaining = getPracticeAttemptsRemaining(answer?.wrongCount ?? 0, answer?.result)
+    if (!isPracticeActionAllowed(action.kind, answer?.result, attemptsRemaining)) {
+      throw createError({ statusCode: 409, statusMessage: 'Action unavailable for the active question' })
+    }
 
     const questionCount = session.questionOrder?.length ?? practiceSet.questionCount
     const spend = getPracticeActionCost(action.kind, answer?.result, action.position < questionCount)
@@ -71,6 +73,9 @@ export async function applyPracticeAction(db: ReturnType<typeof practiceDb>, pra
       }
       await tx.insert(answers).values({ sessionId: id, position: questionPosition, ...response })
         .onConflictDoUpdate({ target: [answers.sessionId, answers.position], set: response })
+      if (correct) {
+        await tx.insert(correctAnswerHistory).values({ sessionId: id, questionPosition, answeredAt: new Date() })
+      }
     }
 
     if (action.kind === 'skip' || action.kind === 'reveal') {
@@ -86,9 +91,16 @@ export async function applyPracticeAction(db: ReturnType<typeof practiceDb>, pra
 
     const advance = action.kind === 'next' || action.kind === 'skip'
     if (advance || spend) {
+      let questionOrder = session.questionOrder
+      if (advance && session.position < questionCount) {
+        // Legacy sessions have an implicit sequential order. Keep their assigned prefix.
+        const order = questionOrder ?? Array.from({ length: questionCount }, (_, index) => index + 1)
+        questionOrder = assignPracticeQuestion(order, session.position)
+      }
       await tx.update(sessions).set({
         position: session.position + (advance ? 1 : 0),
         credits: session.credits - spend,
+        questionOrder,
       }).where(eq(sessions.id, id))
     }
 

@@ -2,12 +2,13 @@
 import type { PracticeState } from '#shared/practice'
 
 type Result = Extract<PracticeState, { stage: 'complete' }>['results'][number]
-const props = defineProps<{ results: Result[] }>()
+const props = defineProps<{ results: Result[], restarting: boolean, restartError: boolean }>()
+const emit = defineEmits<{ restart: [] }>()
 
 const labels = {
   first: 'Benar di percobaan pertama',
   retry: 'Benar setelah mencoba lagi',
-  revealed: 'Dibuka dengan kredit',
+  revealed: 'Dibuka dengan koin',
   skipped: 'Dilewati',
 } as const
 
@@ -33,6 +34,10 @@ const tally = computed(() => {
           <dd>{{ tally[key] }}</dd>
         </div>
       </dl>
+      <button class="button button--primary result-restart" type="button" :disabled="restarting" @click="emit('restart')">
+        {{ restarting ? 'Memulai…' : 'Latihan lagi' }}
+      </button>
+      <p v-if="restartError" class="action-error" role="alert">Latihan baru belum bisa dimulai. Coba lagi.</p>
     </div>
     <div class="result-sheet">
       <h2>Hasil per soal</h2>
@@ -46,3 +51,7 @@ const tally = computed(() => {
     </div>
   </section>
 </template>
+
+<style scoped>
+.result-restart { margin-top: 1.25rem; }
+</style>

@@ -1,9 +1,12 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import { practiceSet } from '../../shared/practice'
 import { guestPracticeCookie, guestPracticeId, hashPracticeToken } from '../db/guest-practice'
-import { questions, sessions } from '../db/schema'
+import { createPracticeQuestionOrder } from '../db/practice-questions'
+import { actions, answers, sessions } from '../db/schema'
+
+type Database = ReturnType<typeof practiceDb>
 
 export interface PracticeSession {
   id: string
@@ -35,7 +38,10 @@ export async function startPracticeSession(event: H3Event): Promise<PracticeSess
   const user = await getAccountUser(event)
   if (user) {
     const candidate = { id: randomUUID(), userId: user.id }
-    const [created] = await db.insert(sessions).values({ ...candidate, credits: practiceSet.startingCredits })
+    const questionOrder = await createPracticeQuestionOrder(db, false)
+    const [created] = await db.insert(sessions).values({
+      ...candidate, credits: practiceSet.startingCredits, questionOrder, runId: randomUUID(),
+    })
       .onConflictDoNothing({ target: sessions.userId }).returning({ id: sessions.id })
     if (created) return candidate
 
@@ -52,12 +58,8 @@ export async function startPracticeSession(event: H3Event): Promise<PracticeSess
 
   const token = randomBytes(32).toString('hex')
   const id = hashPracticeToken(token)
-  const guestQuestions = await db.select({ position: questions.position }).from(questions)
-    .where(eq(questions.guestEligible, true)).orderBy(sql`random()`)
-  if (!guestQuestions.length) throw createError({ statusCode: 503, statusMessage: 'Guest questions are unavailable' })
-
-  const questionOrder = guestQuestions.map(question => question.position)
-  await db.insert(sessions).values({ id, credits: practiceSet.startingCredits, questionOrder })
+  const questionOrder = await createPracticeQuestionOrder(db, true)
+  await db.insert(sessions).values({ id, credits: practiceSet.startingCredits, questionOrder, runId: randomUUID() })
   setCookie(event, guestPracticeCookie, token, {
     httpOnly: true,
     secure: getRequestURL(event, { xForwardedProto: true }).protocol === 'https:',
@@ -66,4 +68,21 @@ export async function startPracticeSession(event: H3Event): Promise<PracticeSess
     maxAge: 60 * 60 * 24 * 90,
   })
   return { id }
+}
+
+export async function resetPracticeRun(db: Pick<Database, 'select' | 'delete' | 'update'>, practice: PracticeSession) {
+  const { id, userId } = practice
+  const questionOrder = await createPracticeQuestionOrder(db, !userId)
+  await db.delete(answers).where(eq(answers.sessionId, id))
+  await db.delete(actions).where(eq(actions.sessionId, id))
+  await db.update(sessions).set({ position: 1, questionOrder, runId: randomUUID() }).where(practiceSessionWhere(practice))
+}
+
+export async function restartCompletedPractice(db: Database, practice: PracticeSession, runId: string | null) {
+  await db.transaction(async (tx) => {
+    const [session] = await tx.select().from(sessions).where(practiceSessionWhere(practice))
+    if (!session) throw createError({ statusCode: 401, statusMessage: 'Practice session expired' })
+    if (session.runId !== runId || session.position <= (session.questionOrder?.length ?? practiceSet.questionCount)) return
+    await resetPracticeRun(tx, practice)
+  })
 }

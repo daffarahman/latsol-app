@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ArrowUpRight, ChevronDown } from '@lucide/vue'
+import { ArrowUpRight } from '@lucide/vue'
 import { maxDeveloperCreditGrant, type DeveloperPractice } from '#shared/account'
 
 defineProps<{ practice: DeveloperPractice }>()
 const emit = defineEmits<{ update: [practice: DeveloperPractice], unauthorized: [], refresh: [] }>()
 const options = [
-  { id: 'credits', title: 'Tambah kredit' },
+  { id: 'credits', title: 'Tambah koin' },
   { id: 'reset', title: 'Reset progres latihan' },
   { id: 'codes', title: 'Kode redeem' },
 ] as const
@@ -55,13 +55,13 @@ async function run(kind: 'credits' | 'reset') {
       await nextTick()
       resetDialog.value?.close()
     }
-    message.value = kind === 'credits' ? `${creditAmount} kredit ditambahkan.` : 'Progres latihan direset.'
+    message.value = kind === 'credits' ? `${creditAmount} koin ditambahkan.` : 'Progres latihan direset.'
   } catch (failure) {
     const status = (failure as { statusCode?: number }).statusCode
     if (status === 401) emit('unauthorized')
     else {
       emit('refresh')
-      if (kind === 'credits') creditError.value = 'Penambahan kredit belum terkonfirmasi. Cek saldo sebelum mencoba lagi.'
+      if (kind === 'credits') creditError.value = 'Penambahan koin belum terkonfirmasi. Cek saldo sebelum mencoba lagi.'
       else resetError.value = 'Reset progres belum terkonfirmasi. Cek progres sebelum mencoba lagi.'
     }
   } finally {
@@ -78,10 +78,10 @@ async function run(kind: 'credits' | 'reset') {
         Buka latihan <ArrowUpRight :size="15" aria-hidden="true" />
       </NuxtLink>
     </div>
-    <p class="settings-description">Uji kredit dan progres latihan di akunmu.</p>
+    <p class="settings-description">Uji koin dan progres latihan di akunmu.</p>
 
     <dl class="developer-stats">
-      <div><dt>Saldo kredit</dt><dd>{{ practice.credits }}</dd></div>
+      <div><dt>Saldo koin</dt><dd>{{ practice.credits }}</dd></div>
       <div>
         <dt>Soal aktif</dt>
         <dd v-if="practice.position <= practice.questionCount">{{ practice.position }} <small>/ {{ practice.questionCount }}</small></dd>
@@ -91,73 +91,54 @@ async function run(kind: 'credits' | 'reset') {
     </dl>
 
     <div class="developer-options">
-      <div v-for="option in options" :key="option.id" class="developer-option">
-        <h3>
-          <button
-            :id="`developer-option-${option.id}`"
-            class="developer-toggle"
-            type="button"
-            :aria-expanded="expanded === option.id"
-            :aria-controls="`developer-panel-${option.id}`"
-            @click="toggle(option.id)"
-          >
-            {{ option.title }}
-            <ChevronDown :size="18" aria-hidden="true" />
-          </button>
-        </h3>
-        <div
-          :id="`developer-panel-${option.id}`"
-          class="developer-panel"
-          :data-expanded="expanded === option.id"
-          role="region"
-          :aria-labelledby="`developer-option-${option.id}`"
-          :inert="expanded !== option.id"
-        >
-          <div class="developer-panel-clip">
-            <div class="developer-panel-content">
-              <template v-if="option.id === 'credits'">
-                <div class="developer-action">
-                  <p id="developer-credit-hint" class="settings-muted">Tambahkan 1–1.000 kredit ke saldo latihanmu.</p>
-                  <form class="developer-credit-form" @submit.prevent="run('credits')">
-                    <label class="sr-only" for="developer-credit-amount">Jumlah kredit</label>
-                    <input
-                      id="developer-credit-amount"
-                      v-model.number="amount"
-                      class="settings-input"
-                      type="number"
-                      inputmode="numeric"
-                      min="1"
-                      :max="maxDeveloperCreditGrant"
-                      step="1"
-                      required
-                      aria-describedby="developer-credit-hint"
-                      :disabled="!!pending"
-                    >
-                    <button class="button settings-button settings-button--primary" type="submit" :disabled="!!pending || !validAmount">
-                      {{ pending === 'credits' ? 'Menambah…' : 'Tambahkan kredit' }}
-                    </button>
-                  </form>
-                </div>
-                <p v-if="creditError" class="action-error" role="alert">{{ creditError }}</p>
-              </template>
-              <div v-else-if="option.id === 'reset'" class="developer-action">
-                <p class="settings-muted">Mulai lagi dari soal pertama.</p>
-                <button
-                  class="button settings-button settings-button--danger"
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-controls="developer-reset-confirmation"
-                  :disabled="!!pending"
-                  @click="showResetConfirmation"
-                >
-                  Reset progres
-                </button>
-              </div>
-              <CreditCodeSettings v-else @unauthorized="emit('unauthorized')" />
-            </div>
+      <SettingsAccordion
+        v-for="option in options"
+        :key="option.id"
+        :item-id="`developer-${option.id}`"
+        :expanded="expanded === option.id"
+        @toggle="toggle(option.id)"
+      >
+        <template #title>{{ option.title }}</template>
+        <template v-if="option.id === 'credits'">
+          <div class="developer-action">
+            <p id="developer-credit-hint" class="settings-muted">Tambahkan 1–1.000 koin ke saldo latihanmu.</p>
+            <form class="developer-credit-form" @submit.prevent="run('credits')">
+              <label class="sr-only" for="developer-credit-amount">Jumlah koin</label>
+              <input
+                id="developer-credit-amount"
+                v-model.number="amount"
+                class="settings-input"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                :max="maxDeveloperCreditGrant"
+                step="1"
+                required
+                aria-describedby="developer-credit-hint"
+                :disabled="!!pending"
+              >
+              <button class="button button--dark settings-button" type="submit" :disabled="!!pending || !validAmount">
+                {{ pending === 'credits' ? 'Menambah…' : 'Tambahkan koin' }}
+              </button>
+            </form>
           </div>
+          <p v-if="creditError" class="action-error" role="alert">{{ creditError }}</p>
+        </template>
+        <div v-else-if="option.id === 'reset'" class="developer-action">
+          <p class="settings-muted">Mulai lagi dari soal pertama.</p>
+          <button
+            class="button button--caution settings-button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="developer-reset-confirmation"
+            :disabled="!!pending"
+            @click="showResetConfirmation"
+          >
+            Reset progres
+          </button>
         </div>
-      </div>
+        <CreditCodeSettings v-else @unauthorized="emit('unauthorized')" />
+      </SettingsAccordion>
     </div>
     <p class="settings-feedback" role="status">{{ message }}</p>
 
@@ -173,7 +154,7 @@ async function run(kind: 'credits' | 'reset') {
       <div class="developer-confirmation-body">
         <h2 id="developer-confirmation-title">Reset progres latihan?</h2>
         <p id="developer-confirmation-description">
-          Riwayat jawaban dan pembahasan akan dihapus. Kamu akan mulai dari soal pertama dengan saldo kredit saat ini.
+          Progres putaran ini akan direset. Kamu akan mulai dari soal pertama dengan saldo koin saat ini.
         </p>
         <p v-if="resetError" class="action-error" role="alert">{{ resetError }}</p>
         <div class="developer-confirmation-actions">
@@ -182,7 +163,7 @@ async function run(kind: 'credits' | 'reset') {
           </button>
           <button
             type="button"
-            class="button settings-button developer-confirm-reset"
+            class="button button--danger settings-button developer-confirm-reset"
             :disabled="!!pending"
             @click="run('reset')"
           >
@@ -217,34 +198,7 @@ async function run(kind: 'credits' | 'reset') {
 .developer-stats small { color: var(--muted-ink); font: 500 0.6875rem/1.5 'Inter Variable', Inter, sans-serif; }
 .developer-stats .developer-complete { font-size: 1.25rem; }
 
-.developer-options {
-  --panel-open: 250ms;
-  --panel-close: 190ms;
-  --panel-easing: cubic-bezier(0.77, 0, 0.175, 1);
-  border-block-end: 1px solid var(--settings-line);
-}
-
-.developer-option { border-block-start: 1px solid var(--settings-line); }
-.developer-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 3.25rem;
-  padding: 0.5rem 0.375rem;
-  border-radius: 0.375rem;
-  text-align: start;
-}
-
-.developer-toggle svg { flex: none; color: var(--muted-ink); transition: transform var(--panel-close) var(--panel-easing); }
-.developer-toggle[aria-expanded='true'] svg { transform: rotate(180deg); transition-duration: var(--panel-open); }
-@media (hover: hover) { .developer-toggle:hover { background: var(--paper); } }
-
-.developer-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--panel-close) var(--panel-easing); }
-.developer-panel[data-expanded='true'] { grid-template-rows: 1fr; transition-duration: var(--panel-open); }
-.developer-panel-clip { min-height: 0; min-width: 0; overflow: hidden; }
-.developer-panel-content { padding: 0.25rem 0.375rem 1rem; }
+.developer-options { display: grid; gap: 0.625rem; }
 .developer-action { display: grid; justify-items: start; align-items: center; gap: 0.75rem; }
 .developer-action p { margin: 0; }
 .developer-credit-form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -284,17 +238,13 @@ async function run(kind: 'credits' | 'reset') {
 .developer-confirmation-body { padding: 1.25rem; }
 .developer-confirmation p { margin: 0.5rem 0 0; font-size: 0.875rem; }
 .developer-confirmation-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1.125rem; }
-.developer-confirmation-actions .developer-confirm-reset { min-width: 6.25rem; border-color: var(--red-ink); background: var(--red-ink); color: var(--sheet); }
-.developer-confirmation-actions .developer-confirm-reset:hover:not(:disabled) { background: #842724; }
-.developer-confirmation-actions .developer-confirm-reset:disabled { border-color: var(--settings-line); background: var(--paper); color: var(--muted-ink); }
+.developer-confirm-reset { min-width: 6.25rem; }
 
 @media (min-width: 43rem) {
   .developer-action { grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .developer-panel, .developer-panel[data-expanded='true'],
-  .developer-toggle svg, .developer-toggle[aria-expanded='true'] svg,
   .developer-confirmation, .developer-confirmation[open],
   .developer-confirmation::backdrop, .developer-confirmation[open]::backdrop { transition: none; }
 }

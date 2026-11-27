@@ -8,8 +8,8 @@ const returnPath = computed(() => {
   const path = route.query.lanjut
   return path === '/latihan' || path === '/profil' ? path : '/'
 })
-const returnToCredits = computed(() => route.query.kredit === '1' && returnPath.value !== '/profil')
-const returnURL = computed(() => returnToCredits.value ? `${returnPath.value}?kredit=1` : returnPath.value)
+const returnToCoins = computed(() => (route.query.koin === '1' || route.query.kredit === '1') && returnPath.value !== '/profil')
+const returnURL = computed(() => returnToCoins.value ? `${returnPath.value}?koin=1` : returnPath.value)
 const { data: account, error, status, refresh } = await useFetch('/api/account', { key: 'current-account' })
 if (account.value && account.value.name !== null) await navigateTo(returnURL.value, { replace: true })
 
@@ -37,7 +37,7 @@ async function signIn(provider: string) {
   message.value = ''
   const callbackURL = returnURL.value
   const query = new URLSearchParams({ masuk: 'gagal', lanjut: returnPath.value })
-  if (returnToCredits.value) query.set('kredit', '1')
+  if (returnToCoins.value) query.set('koin', '1')
 
   try {
     const { url } = await $fetch<{ url: string }>('/api/auth/sign-in/social', {
@@ -63,7 +63,7 @@ async function signIn(provider: string) {
         <button
           v-for="provider in providers"
           :key="provider.id"
-          class="provider-button"
+          class="button provider-button"
           :style="provider.color && { '--provider-color': provider.color }"
           type="button"
           :disabled="!!pending"
@@ -76,7 +76,7 @@ async function signIn(provider: string) {
       </div>
       <div v-else-if="error" class="login-options">
         <p role="alert">Opsi login belum bisa dimuat.</p>
-        <button class="button button--secondary" type="button" :disabled="status === 'pending'" @click="refresh()">
+        <button class="button" type="button" :disabled="status === 'pending'" @click="refresh()">
           Coba lagi
         </button>
       </div>
@@ -113,24 +113,15 @@ async function signIn(provider: string) {
 .login-sheet p { margin: 0; }
 .login-options { display: grid; gap: 0.75rem; }
 
-.provider-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-  min-height: 3rem;
-  padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  background: var(--provider-color, var(--ink));
-  color: var(--sheet);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  transition: background-color 140ms ease-out;
+.provider-button:not(:disabled) {
+  --button-top: color-mix(in srgb, var(--provider-color, #3c3b38) 90%, black);
+  --button-bottom: color-mix(in srgb, var(--provider-color, var(--ink)) 75%, black);
+  --button-edge: color-mix(in srgb, var(--provider-color, var(--ink)) 55%, black);
+  --button-color: var(--sheet);
 }
 
 .provider-button img { flex: none; filter: invert(1); }
-.provider-button:hover:not(:disabled) { background: color-mix(in srgb, var(--provider-color, var(--ink)), black 12%); }
-.provider-button:disabled { opacity: 0.7; }
+.provider-button:disabled img { filter: none; opacity: 0.55; }
 
 .login-back {
   display: inline-flex;
@@ -145,7 +136,6 @@ async function signIn(provider: string) {
 
 .login-back:hover { color: var(--blue-deep); }
 
-.provider-button:focus-visible,
 .login-back:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 3px;
@@ -154,9 +144,5 @@ async function signIn(provider: string) {
 @media (max-width: 640px) {
   .login-page { padding-block-start: 2rem; }
   .login-sheet h1 { font-size: 1.5rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .provider-button { transition: none; }
 }
 </style>

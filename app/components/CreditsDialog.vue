@@ -35,7 +35,7 @@ const insufficient = computed(() => (props.credits ?? 0) < props.cost)
 const busy = computed(() => pending.value || props.spending)
 const needsLogin = computed(() => props.isGuest || sessionExpired.value)
 const loginLocation = computed(() => ({
-  path: '/login', query: { lanjut: route.path === '/latihan' ? '/latihan' : '/', kredit: '1' },
+  path: '/login', query: { lanjut: route.path === '/latihan' ? '/latihan' : '/', koin: '1' },
 }))
 
 function syncViewport() {
@@ -144,14 +144,14 @@ async function redeem() {
     <div class="credit-dialog-body">
       <header class="credit-dialog-heading">
         <div>
-          <h2 id="credit-dialog-title">{{ confirmation?.title ?? 'Tambah kredit' }}</h2>
-          <p v-if="credits !== undefined" id="credit-dialog-balance" class="credit-dialog-balance">Saldo <strong>{{ credits }} kredit</strong></p>
+          <h2 id="credit-dialog-title">{{ confirmation?.title ?? 'Tambah koin' }}</h2>
+          <p v-if="credits !== undefined" id="credit-dialog-balance" class="credit-dialog-balance">Saldo <strong>{{ credits }} koin</strong></p>
         </div>
         <button
           ref="closeButton"
           type="button"
-          class="credit-dialog-close"
-          :aria-label="confirmation ? 'Tutup konfirmasi kredit' : 'Tutup tambah kredit'"
+          class="button credit-dialog-close"
+          :aria-label="confirmation ? 'Tutup konfirmasi koin' : 'Tutup tambah koin'"
           :disabled="busy"
           :autofocus="!confirmation"
           @click="close"
@@ -161,20 +161,20 @@ async function redeem() {
       </header>
 
       <div v-if="confirmation" class="credit-dialog-content">
-        <p id="credit-spend-cost">Aksi ini memakai <strong>{{ cost }} kredit</strong>.</p>
-        <p v-if="insufficient" class="credit-dialog-shortage" role="status">Saldo kredit tidak cukup.</p>
+        <p id="credit-spend-cost">Aksi ini memakai <strong>{{ cost }} koin</strong>.</p>
+        <p v-if="insufficient" class="credit-dialog-shortage" role="status">Saldo koin tidak cukup.</p>
         <p v-else-if="spendTargetChanged" class="action-error" role="alert">Soal sudah berubah. Tutup konfirmasi ini dan pilih lagi.</p>
         <p v-else-if="spendError" class="action-error" role="alert">{{ spendError }}</p>
         <div class="credit-dialog-spend-actions">
-          <button class="button credit-dialog-secondary" type="button" :disabled="busy" autofocus @click="close">Batal</button>
-          <button v-if="insufficient" ref="spendButton" class="button credit-dialog-primary" type="button" :disabled="busy" @click="emit('openWallet')">
-            Tambah kredit
+          <button class="button" type="button" :disabled="busy" autofocus @click="close">Batal</button>
+          <button v-if="insufficient" ref="spendButton" class="button button--dark" type="button" :disabled="busy" @click="emit('openWallet')">
+            Tambah koin
           </button>
           <button
             v-else
             ref="spendButton"
-            class="button credit-dialog-primary"
-            :class="{ 'credit-dialog-skip': action === 'skip' }"
+            class="button"
+            :class="action === 'skip' ? 'button--danger' : 'button--dark'"
             type="button"
             :disabled="busy || spendTargetChanged"
             @click="emit('confirmSpend')"
@@ -184,14 +184,14 @@ async function redeem() {
         </div>
       </div>
       <div v-else-if="needsLogin" class="credit-dialog-content">
-        <p>Masuk untuk menukar kode dan menyimpan kredit ke akunmu.</p>
-        <NuxtLink class="button credit-dialog-primary" :to="loginLocation">Masuk untuk tukar kode</NuxtLink>
+        <p>Masuk untuk menukar kode dan menyimpan koin ke akunmu.</p>
+        <NuxtLink class="button button--dark" :to="loginLocation">Masuk untuk tukar kode</NuxtLink>
       </div>
       <div v-else-if="result !== undefined" class="credit-dialog-content">
         <p id="redeem-result" class="credit-dialog-success" role="status">
-          {{ result ? `${result} kredit berhasil ditambahkan.` : 'Kode ini sudah kamu tukar.' }}
+          {{ result ? `${result} koin berhasil ditambahkan.` : 'Kode ini sudah kamu tukar.' }}
         </p>
-        <button ref="doneButton" class="button credit-dialog-primary" type="button" aria-describedby="redeem-result" @click="close">Kembali ke latihan</button>
+        <button ref="doneButton" class="button button--dark" type="button" aria-describedby="redeem-result" @click="close">Kembali ke latihan</button>
       </div>
       <form v-else class="credit-dialog-content" @submit.prevent="redeem">
         <label for="redeem-code">Kode redeem</label>
@@ -212,12 +212,12 @@ async function redeem() {
           @input="clearError"
         >
         <p v-if="error" id="redeem-code-error" class="action-error" role="alert">{{ error }}</p>
-        <button class="button credit-dialog-primary" type="submit" :disabled="pending || !code.trim()">
+        <button class="button button--dark" type="submit" :disabled="pending || !code.trim()">
           {{ pending ? 'Menukar…' : 'Tukar kode' }}
         </button>
       </form>
 
-      <p v-if="!confirmation" class="credit-dialog-purchase">Pembelian kredit belum tersedia.</p>
+      <p v-if="!confirmation" class="credit-dialog-purchase">Pembelian koin belum tersedia.</p>
     </div>
   </dialog>
 </template>
@@ -266,10 +266,8 @@ async function redeem() {
 .credit-dialog h2 { margin: 0; font: 600 1.75rem/1.1 var(--display); }
 .credit-dialog-balance { margin: 0.3125rem 0 0; font-size: 0.875rem; color: var(--muted-ink); }
 .credit-dialog-balance strong { color: var(--ink); font-variant-numeric: tabular-nums; }
-.credit-dialog-close { display: grid; place-items: center; width: 2.75rem; min-height: 2.75rem; border-radius: 0.5rem; background: var(--paper); }
-.credit-dialog-close:hover { background: #edede9; }
-.credit-dialog-close:disabled { color: var(--muted-ink); }
-.credit-dialog :is(a, button, input):focus-visible { outline: 2px solid var(--blue-deep); outline-offset: 2px; }
+.credit-dialog-close { width: 2.75rem; min-height: 2.75rem; padding: 0; flex: none; }
+.credit-dialog input:focus-visible { outline: 2px solid var(--blue-deep); outline-offset: 2px; }
 
 .credit-dialog-content { display: grid; gap: 0.625rem; margin-top: 1.125rem; }
 .credit-dialog-content p { margin: 0; font-size: 0.875rem; }
@@ -277,15 +275,8 @@ async function redeem() {
 .credit-dialog-content input { width: 100%; min-height: 3rem; padding-inline: 0.75rem; border: 1px solid #a8a9a1; border-radius: 0.5rem; font-size: 1rem; text-transform: uppercase; }
 .credit-dialog-content input::placeholder { color: var(--muted-ink); }
 .credit-dialog-content input[aria-invalid='true'] { border-color: var(--red-ink); }
-.credit-dialog-content .credit-dialog-primary { margin-top: 0.25rem; border-radius: 0.5rem; background: var(--ink); color: var(--sheet); }
-.credit-dialog-content .credit-dialog-primary:hover:not(:disabled) { background: #30302e; }
-.credit-dialog-content .credit-dialog-primary:disabled { background: #e9e9e5; color: var(--muted-ink); }
-.credit-dialog-content .credit-dialog-skip:not(:disabled) { background: var(--red-ink); }
-.credit-dialog-content .credit-dialog-skip:hover:not(:disabled) { background: #842724; }
+.credit-dialog-content > .button { margin-top: 0.25rem; }
 .credit-dialog-spend-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 0.625rem; margin-top: 0.375rem; }
-.credit-dialog-spend-actions .button { margin: 0; }
-.credit-dialog-secondary { border: 1px solid #deded8; border-radius: 0.5rem; }
-.credit-dialog-secondary:hover:not(:disabled) { background: var(--paper); }
 .credit-dialog-shortage { color: var(--red-ink); font-weight: 600; }
 .credit-dialog-success { color: var(--blue-deep); font-weight: 600; }
 .credit-dialog-purchase { margin: 1rem 0 0; padding-block-start: 0.75rem; border-block-start: 1px solid #e8e8e3; color: var(--muted-ink); font-size: 0.8125rem; }
